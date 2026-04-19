@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Environment Dashboard</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 20px;
+      margin: 15px;
+      border-radius: 12px;
+      width: 220px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    .danger { color: #ff4d4d; font-weight: bold; }
+    .warning { color: orange; font-weight: bold; }
+    .ok { color: #4ade80; font-weight: bold; }
+  </style>
+</head>
+
+<body>
+
+<h1>🌍 Smart Environment Monitor</h1>
+
+<div id="data" class="container"></div>
+
+<script>
+async function fetchData() {
+  let res = await fetch("http://127.0.0.1:30007/get-data");
+  let data = await res.json();
+
+  if (data.length === 0) {
+    document.getElementById("data").innerHTML = "<h2>Waiting for ESP32 data...</h2>";
+    return;
+  }
+
+  let html = "";
+
+  // 👉 Take only latest 5 readings
+  let latestData = data.slice(-5).reverse();
+
+  latestData.forEach(d => {
+    let cls = "ok";
+    let statusText = "OK";
+
+    if (d.status.includes("FIRE")) {
+      cls = "danger";
+      statusText = "🔥 FIRE RISK";
+    } else if (d.status.includes("HIGH")) {
+      cls = "warning";
+      statusText = "⚠️ HIGH TEMP";
+    }
+
+    html += `
+      <div class="card">
+        <p>🌡 Temp: <b>${d.temperature}°C</b></p>
+        <p>💧 Humidity: <b>${d.humidity}%</b></p>
+        <p class="${cls}">Status: ${statusText}</p>
+      </div>
+    `;
+  });
+
+  document.getElementById("data").innerHTML = html;
+}
+
+fetchData();
+setInterval(fetchData, 3000);
+</script>
+
+</body>
+</html>
